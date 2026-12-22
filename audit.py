@@ -23,7 +23,7 @@ def audit(folder):
         for t in [0,1]:
             def correct(arm):
                 pred=read(f'result{i}-{t}-{arm}')['pred']
-                return [tok==d+15 for tok,(_,d) in zip(pred,rows((500,200),(0,0),t))]
+                return [tok==d+15 for tok,(_,d) in zip(pred,rows((700,200),(0,0),t))]
             joint=correct('joint')
             for ref in ['base','prompt','drop_edit','drop_prompt']:
                 other=correct(ref)

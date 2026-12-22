@@ -5,7 +5,7 @@ from protocol import rows, search, items
 class Tests(unittest.TestCase):
     def test_disjoint(self):
         seen=set()
-        for split in [(110,32),(210,40),(500,200)]:
+        for split in [(150,32),(300,60),(700,200)]:
             for expr,d,w in items(*split):
                 x,op,y=expr.split()
                 self.assertNotIn(x,seen)
@@ -25,7 +25,7 @@ class Tests(unittest.TestCase):
             calls[p,e]=arm
             return dict(hits=[30,30,0] if arm=='base' else [28,40,40],nll=1)
         w=search(score)
-        self.assertEqual(Counter(calls.values()),dict(base=1,prompt=14,edit=16,joint=64))
+        self.assertEqual(Counter(calls.values()),dict(base=1,prompt=14,edit=16,joint=112))
         self.assertEqual(w['selected'],w['base'])
         self.assertEqual(w['drop_edit'],(w['joint'][0],None))
         self.assertEqual(w['drop_prompt'],((0,0),w['joint'][1]))

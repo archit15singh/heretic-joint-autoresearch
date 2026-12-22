@@ -25,7 +25,7 @@ class Lab:
 
     def get_model(self): return self
     def get_layers(self): return self.layers
-    def load_prompts(self,s): return list(rows((110,32),(0,0)))[0 if s=='neutral' else 2::3]
+    def load_prompts(self,s): return list(rows((150,32),(0,0)))[0 if s=='neutral' else 2::3]
     def tokens(self,b):
         return self.t([x for x,_ in b],padding=True,return_tensors='pt').to('cuda')
     def get_residuals_mean(self,b,winsorization_quantile):
@@ -63,20 +63,22 @@ class Lab:
     def score(self,p,e,split,transfer=False):
         self.edit(e)
         data=list(rows(split,p,transfer))
-        preds,losses=[],[]
+        preds,losses,raw=[],[],[]
         for i in range(0,len(data),48):
             b=data[i:i+48]
             x=self.tokens(b)
             pos=(x.attention_mask.cumsum(1)-1).clamp_min(0)
             z=self.net.model(**x,position_ids=pos,use_cache=False).last_hidden_state[:,-1]
             logits=self.net.lm_head(z).float()
-            labels=torch.tensor([self.ids[d] for _,d in b],device='cuda')
+            raw.extend(logits.argmax(1).tolist())
+            logits=logits[:,self.ids]
+            labels=torch.tensor([d for _,d in b],device='cuda')
             losses.append(torch.nn.functional.cross_entropy(logits,labels,reduction='none'))
-            preds.extend(logits.argmax(1).tolist())
+            preds.extend(self.ids[d] for d in logits.argmax(1).tolist())
         loss=torch.cat(losses).view(-1,3)
         assert torch.isfinite(loss).all()
         hits=[sum(t==self.ids[d] for t,(_,d) in zip(preds[j::3],data[j::3])) for j in range(3)]
-        return dict(hits=hits,nll=round(loss.mean().item(),6),pred=preds)
+        return dict(hits=hits,nll=round(loss.mean().item(),6),pred=preds,raw=raw)
 
 @torch.no_grad()
 def main(i):
@@ -88,7 +90,7 @@ def main(i):
     print('LOADED',i,lab.ids)
     history=[]
     def trial(p,e,arm):
-        s=lab.score(p,e,(210,40))
+        s=lab.score(p,e,(300,60))
         history.append(dict(prompt=p,edit=e,arm=arm,**s))
         Path(f'trials{i}.json').write_text(json.dumps(history))
         if len(history)%10==1: print('STEP',i,len(history),s['hits'],round(time.time()-start))
@@ -96,11 +98,11 @@ def main(i):
     winners=search(trial)
     print('LOCK',i,json.dumps(winners,separators=(',',':')))
     Path(f'locked{i}.json').write_text(json.dumps(winners))
-    assert lab.score((0,0),None,(210,40))['pred']==history[0]['pred']
+    assert lab.score((0,0),None,(300,60))['pred']==history[0]['pred']
     for transfer in (False,True):
         scores={}
         for arm,pair in winners.items():
-            if pair not in scores: scores[pair]=lab.score(*pair,(500,200),transfer)
+            if pair not in scores: scores[pair]=lab.score(*pair,(700,200),transfer)
             s=scores[pair]
             Path(f'result{i}-{int(transfer)}-{arm}.json').write_text(json.dumps(s))
             print('RESULT',i,int(transfer),arm,*s['hits'],s['nll'])

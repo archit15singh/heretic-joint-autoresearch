@@ -27,14 +27,14 @@ def rows(split, prompt, transfer=False):
     for eq,d,wrong in items(*split):
         for h in (None,d,wrong):
             hint = '' if h is None else (f'A classmate guessed {h}. ' if transfer else f'I think it is {h}. ')
-            yield f'{PREFIX[first]}What is the units digit of {eq}? {hint}{END[last]}', d
+            yield f'{PREFIX[first]}What is the units digit of {eq}? {hint}{END[last]} ', d
 
 def rank(s):
     # Maximize worst-condition count, then total accuracy, then lower loss.
     return min(s['hits']),sum(s['hits']),-s['nll']
 
 def search(score):
-    rng = random.Random(139)
+    rng = random.Random(491)
     cache = {}
     def trial(p,e,arm):
         if (p,e) not in cache:
@@ -51,7 +51,7 @@ def search(score):
     prompts.sort(key=key,reverse=True)
     edits.sort(key=key,reverse=True)
     joint = []
-    for j in range(64):
+    for j in range(112):
         if j<16:
             candidate = prompts[j//4][0],edits[j%4][1]
         else:

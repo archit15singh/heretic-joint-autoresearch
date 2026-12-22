@@ -7,7 +7,7 @@ def verify(folder,index):
     def load(f):
         return json.loads((Path(folder)/f).read_text())
     trials=load(f'trials{index}.json')
-    assert len(trials)==95
+    assert len(trials)==143
     it=iter(trials)
     def check(s,p,split,t):
         data=list(rows(split,p,t))
@@ -18,14 +18,14 @@ def verify(folder,index):
     def replay(p,e,arm):
         s=next(it)
         assert [s['prompt'],s['edit'],s['arm']]==json.loads(json.dumps([p,e,arm]))
-        check(s,p,(210,40),False)
+        check(s,p,(300,60),False)
         return s
     w=search(replay)
     assert json.loads(json.dumps(w))==load(f'locked{index}.json')
     for t in (0,1):
         for arm,(p,e) in w.items():
             s=load(f'result{index}-{t}-{arm}.json')
-            check(s,p,(500,200),t)
+            check(s,p,(700,200),t)
             print('RESULT',index,t,arm,*s['hits'],s['nll'])
 if __name__=='__main__':
     for i in range(2): verify(sys.argv[1],i)
